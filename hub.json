@@ -1,0 +1,17 @@
+{
+  "schema": "hub-manifest/1",
+  "id": "com.m7control.app",
+  "kind": "macos-app",
+  "name": "M7 Control",
+  "summary": "Controls a Samsung M7 monitor over Wi-Fi",
+  "homepage": "https://github.com/matejgerek/m7-control",
+  "version": "1.0",
+  "requires": { "macos": "13.0", "arch": ["arm64"] },
+  "install": { "bundle": "M7 Control.app" },
+  "permissions": [
+    { "type": "accessibility", "reason": "Brightness and volume keys" },
+    { "type": "local-network", "reason": "Talks to the monitor" }
+  ],
+  "uninstall": { "data": ["~/.config/m7ctl"] },
+  "build": { "run": "./build.sh --no-install", "output": "build/M7 Control.app" }
+}
