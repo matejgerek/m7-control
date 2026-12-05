@@ -90,6 +90,13 @@
     };
     [hk reloadAll];
 
+    // Mac media keys are on but Accessibility isn't granted (first run, or the
+    // grant was lost after a re-sign): ask right away instead of failing silently.
+    M7Config *launchCfg = [M7Config shared];
+    if ((launchCfg.macBrightnessKeysEnabled || launchCfg.macVolumeKeysEnabled) && ![hk isAccessibilityTrusted]) {
+        [hk requestAccessibilityPrompt];
+    }
+
     // Sync initial state so hotkeys know current levels immediately
     [self.popoverVC refreshState];
 
