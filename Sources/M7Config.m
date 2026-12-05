@@ -49,6 +49,7 @@ static NSString *const kLaunchAgentLabel = @"com.m7control.app";
     self.token = nil;
     self.macBrightnessKeysEnabled = NO;
     self.macVolumeKeysEnabled = NO;
+    self.showMenuBarIcon = YES;
     self.customShortcuts = [NSMutableDictionary dictionary];
 
     NSData *data = [NSData dataWithContentsOfFile:[self configPath]];
@@ -71,6 +72,9 @@ static NSString *const kLaunchAgentLabel = @"com.m7control.app";
     }
     if ([dict[@"macVolumeKeysEnabled"] isKindOfClass:[NSNumber class]]) {
         self.macVolumeKeysEnabled = [dict[@"macVolumeKeysEnabled"] boolValue];
+    }
+    if ([dict[@"showMenuBarIcon"] isKindOfClass:[NSNumber class]]) {
+        self.showMenuBarIcon = [dict[@"showMenuBarIcon"] boolValue];
     }
     if ([dict[@"customShortcuts"] isKindOfClass:[NSDictionary class]]) {
         NSDictionary *raw = dict[@"customShortcuts"];
@@ -95,6 +99,7 @@ static NSString *const kLaunchAgentLabel = @"com.m7control.app";
     dict[@"mac"] = self.mac ?: @"";
     dict[@"macBrightnessKeysEnabled"] = @(self.macBrightnessKeysEnabled);
     dict[@"macVolumeKeysEnabled"] = @(self.macVolumeKeysEnabled);
+    dict[@"showMenuBarIcon"] = @(self.showMenuBarIcon);
     if (self.token.length > 0) {
         dict[@"token"] = self.token;
     }

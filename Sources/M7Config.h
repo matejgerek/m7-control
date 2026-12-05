@@ -21,6 +21,7 @@ extern NSString *const kM7ActionMute;
 @property (nonatomic, copy) NSString *mac;
 @property (nonatomic, assign) BOOL macBrightnessKeysEnabled;
 @property (nonatomic, assign) BOOL macVolumeKeysEnabled;
+@property (nonatomic, assign) BOOL showMenuBarIcon;
 @property (nonatomic, strong) NSMutableDictionary<NSString *, M7KeyCombo *> *customShortcuts;
 
 + (instancetype)shared;
