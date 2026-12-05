@@ -8,6 +8,8 @@
 
 static NSString *const kM7ErrorDomain = @"com.m7control.error";
 
+NSNotificationName const M7ClientLocalNetworkAccessDidChangeNotification = @"M7ClientLocalNetworkAccessDidChange";
+
 @implementation M7MonitorState
 @end
 
@@ -17,6 +19,7 @@ static NSString *const kM7ErrorDomain = @"com.m7control.error";
 @interface M7Client ()
 @property (nonatomic, strong) dispatch_queue_t rpcQueue;
 @property (nonatomic, assign) NSInteger requestCounter;
+@property (nonatomic, readwrite) M7LocalNetworkAccess localNetworkAccess;
 @end
 
 @implementation M7Client
@@ -37,6 +40,29 @@ static NSString *const kM7ErrorDomain = @"com.m7control.error";
         _requestCounter = 1;
     }
     return self;
+}
+
+#pragma mark - Local Network access
+
+- (void)noteLocalNetworkAccess:(M7LocalNetworkAccess)access {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        if (self.localNetworkAccess == access) return;
+        self.localNetworkAccess = access;
+        [[NSNotificationCenter defaultCenter] postNotificationName:M7ClientLocalNetworkAccessDidChangeNotification object:self];
+    });
+}
+
+/// A connection that got through proves access; one that macOS holds back names its reason.
+/// Anything else (monitor off, wrong IP) says nothing.
+- (void)noteLocalNetworkAccessFromConnection:(nw_connection_t)conn state:(nw_connection_state_t)state {
+    if (state == nw_connection_state_ready) {
+        [self noteLocalNetworkAccess:M7LocalNetworkAccessGranted];
+    } else if (state == nw_connection_state_waiting || state == nw_connection_state_failed) {
+        nw_path_t path = nw_connection_copy_current_path(conn);
+        if (path && nw_path_get_unsatisfied_reason(path) == nw_path_unsatisfied_reason_local_network_denied) {
+            [self noteLocalNetworkAccess:M7LocalNetworkAccessDenied];
+        }
+    }
 }
 
 #pragma mark - Low-Level Serialized JSON-RPC over TLS Port 1516
@@ -187,6 +213,7 @@ static NSString *const kM7ErrorDomain = @"com.m7control.error";
     weakRecvLoop = recvLoop;
 
     nw_connection_set_state_changed_handler(conn, ^(nw_connection_state_t state, nw_error_t error) {
+        [self noteLocalNetworkAccessFromConnection:conn state:state];
         if (state == nw_connection_state_ready) {
             dispatch_data_t d = dispatch_data_create(reqData.bytes, reqData.length, netQ, DISPATCH_DATA_DESTRUCTOR_DEFAULT);
             nw_connection_send(conn, d, NW_CONNECTION_DEFAULT_MESSAGE_CONTEXT, true, ^(nw_error_t sendErr) {
