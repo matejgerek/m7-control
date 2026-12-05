@@ -41,9 +41,18 @@ rm -rf "$ICONSET" "$BUILD_DIR/make_icon"
 
 # Sign with a stable identity. An ad-hoc signature changes on every build, which
 # makes macOS forget the Accessibility grant that the ⌘+Brightness keys need.
-# Override with M7_SIGN_IDENTITY="<name or SHA-1>"; defaults to the first valid
-# code-signing identity in the keychain, falling back to ad-hoc.
-SIGN_IDENTITY="${M7_SIGN_IDENTITY:-$(security find-identity -v -p codesigning 2>/dev/null | awk -F'"' 'NF>1 {print $2; exit}')}"
+# Override with M7_SIGN_IDENTITY="<name or SHA-1>". Defaults to the dedicated
+# "M7 Control Local Signing" identity, then any valid code-signing identity,
+# falling back to ad-hoc.
+DEFAULT_IDENTITY="M7 Control Local Signing"
+VALID_IDENTITIES="$(security find-identity -v -p codesigning 2>/dev/null || true)"
+if [[ -n "${M7_SIGN_IDENTITY:-}" ]]; then
+  SIGN_IDENTITY="$M7_SIGN_IDENTITY"
+elif grep -qF "\"$DEFAULT_IDENTITY\"" <<<"$VALID_IDENTITIES"; then
+  SIGN_IDENTITY="$DEFAULT_IDENTITY"
+else
+  SIGN_IDENTITY="$(awk -F'"' 'NF>1 {print $2; exit}' <<<"$VALID_IDENTITIES")"
+fi
 if [[ -n "$SIGN_IDENTITY" ]]; then
   codesign --force --deep --identifier com.m7control.app --sign "$SIGN_IDENTITY" "$APP_BUNDLE"
   echo "Signed with: $SIGN_IDENTITY"
