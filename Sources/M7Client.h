@@ -19,9 +19,23 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, assign) NSInteger blackLevel;     // -5..5 (Samsung brightnessControl)
 @end
 
+/// Whether macOS lets the app reach devices on the local network. macOS has no way to ask,
+/// so this is learned from what happens to connections to the monitor.
+typedef NS_ENUM(NSInteger, M7LocalNetworkAccess) {
+    M7LocalNetworkAccessUnknown = 0,
+    M7LocalNetworkAccessGranted,
+    M7LocalNetworkAccessDenied,
+};
+
+/// Posted on the main thread when `localNetworkAccess` changes.
+extern NSNotificationName const M7ClientLocalNetworkAccessDidChangeNotification;
+
 @interface M7Client : NSObject
 
 + (instancetype)shared;
+
+/// Unknown until a connection to the monitor succeeds or macOS blocks one. Read on the main thread.
+@property (nonatomic, readonly) M7LocalNetworkAccess localNetworkAccess;
 
 - (void)fetchStateWithCompletion:(void (^)(M7MonitorState * _Nullable state, NSError * _Nullable error))completion;
 - (void)fetchPictureStateWithCompletion:(void (^)(M7PictureState * _Nullable state, NSError * _Nullable error))completion;
