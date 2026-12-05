@@ -34,6 +34,7 @@ clang -fobjc-arc -O2 -Wall -Wextra -Wno-unused-parameter \
   "$ROOT/Sources/M7SegmentedPill.m" \
   "$ROOT/Sources/M7HUDWindow.m" \
   "$ROOT/Sources/M7HotKeyManager.m" \
+  "$ROOT/Sources/M7HubStatus.m" \
   "$ROOT/Sources/M7ShortcutRecorder.m" \
   "$ROOT/Sources/M7PopoverViewController.m" \
   "$ROOT/Sources/main.m" \
