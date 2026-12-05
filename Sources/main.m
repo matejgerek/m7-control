@@ -1,6 +1,7 @@
 #import <Cocoa/Cocoa.h>
 #import "M7Config.h"
 #import "M7HotKeyManager.h"
+#import "M7HubStatus.h"
 #import "M7PopoverViewController.h"
 
 @interface M7FloatingPanel : NSPanel
@@ -96,6 +97,8 @@
     if ((launchCfg.macBrightnessKeysEnabled || launchCfg.macVolumeKeysEnabled) && ![hk isAccessibilityTrusted]) {
         [hk requestAccessibilityPrompt];
     }
+
+    [M7HubStatus start];
 
     // Sync initial state so hotkeys know current levels immediately
     [self.popoverVC refreshState];
