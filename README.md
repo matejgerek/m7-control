@@ -28,6 +28,11 @@ Samsung Smart Monitors don't support DDC/CI over USB-C or HDMI. M7 Control talks
 
 Config and token are stored locally at `~/.config/m7ctl/config.json` (`0600`).
 
+## Releases
+
+Every push to `main` is built and signed by GitHub Actions and published to [GitHub Releases](https://github.com/matejgerek/m7-control/releases).
+The app is installed and kept up to date through [Hub](https://github.com/matejgerek/hub).
+
 ## License
 
 MIT
