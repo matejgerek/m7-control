@@ -14,6 +14,7 @@ mkdir -p "$MACOS" "$RESOURCES"
 echo "Compiling M7 Control..."
 clang -fobjc-arc -O2 -Wall -Wextra -Wno-unused-parameter \
   -framework Cocoa \
+  -framework QuartzCore \
   -framework Network \
   -framework Security \
   -framework Carbon \
@@ -38,6 +39,36 @@ clang -fobjc-arc -O2 -framework Cocoa "$ROOT/make_icon.m" -o "$BUILD_DIR/make_ic
 iconutil -c icns "$ICONSET" -o "$RESOURCES/AppIcon.icns"
 rm -rf "$ICONSET" "$BUILD_DIR/make_icon"
 
-codesign --force --deep --sign - "$APP_BUNDLE" >/dev/null 2>&1 || true
+# Sign with a stable identity. An ad-hoc signature changes on every build, which
+# makes macOS forget the Accessibility grant that the ⌘+Brightness keys need.
+# Override with M7_SIGN_IDENTITY="<name or SHA-1>"; defaults to the first valid
+# code-signing identity in the keychain, falling back to ad-hoc.
+SIGN_IDENTITY="${M7_SIGN_IDENTITY:-$(security find-identity -v -p codesigning 2>/dev/null | awk -F'"' 'NF>1 {print $2; exit}')}"
+if [[ -n "$SIGN_IDENTITY" ]]; then
+  codesign --force --deep --identifier com.m7control.app --sign "$SIGN_IDENTITY" "$APP_BUNDLE"
+  echo "Signed with: $SIGN_IDENTITY"
+else
+  codesign --force --deep --sign - "$APP_BUNDLE" >/dev/null 2>&1 || true
+  echo "warning: no code-signing identity found; signed ad-hoc." >&2
+  echo "         Accessibility permission will need re-granting after each build." >&2
+fi
 
 echo "Built: $APP_BUNDLE"
+
+# Install into /Applications and relaunch (skip with --no-install).
+if [[ "${1:-}" != "--no-install" ]]; then
+  INSTALL_PATH="/Applications/M7 Control.app"
+  BINARY_MATCH="M7 Control.app/Contents/MacOS/M7Control"
+  WAS_RUNNING=0
+  if pgrep -f "$BINARY_MATCH" >/dev/null; then
+    WAS_RUNNING=1
+    osascript -e "quit app \"$INSTALL_PATH\"" >/dev/null 2>&1 || true
+    for _ in 1 2 3 4 5; do pgrep -f "$BINARY_MATCH" >/dev/null || break; sleep 1; done
+    pkill -f "$BINARY_MATCH" || true
+  fi
+  rm -rf "$INSTALL_PATH"
+  ditto "$APP_BUNDLE" "$INSTALL_PATH"
+  echo "Installed: $INSTALL_PATH"
+  open "$INSTALL_PATH"
+  [[ $WAS_RUNNING -eq 1 ]] && echo "Relaunched M7 Control." || echo "Launched M7 Control."
+fi

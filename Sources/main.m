@@ -58,6 +58,12 @@
         [weakSelf setStatusItemVisible:visible];
     };
 
+    // Keep the login item pointing at this copy of the app, so moving or
+    // reinstalling it never leaves login launching a stale build.
+    if ([[M7Config shared] isLaunchAtLoginEnabled]) {
+        [[M7Config shared] setLaunchAtLoginEnabled:YES];
+    }
+
     // Menu bar status item (respects saved preference)
     [self setStatusItemVisible:[M7Config shared].showMenuBarIcon];
 

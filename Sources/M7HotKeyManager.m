@@ -182,21 +182,26 @@ static CGEventRef M7MediaEventTapCallback(CGEventTapProxy proxy, CGEventType typ
 - (void)requestAccessibilityPrompt {
     NSDictionary *opts = @{(__bridge id)kAXTrustedCheckOptionPrompt: @YES};
     AXIsProcessTrustedWithOptions((__bridge CFDictionaryRef)opts);
+    [self startTrustPolling];
+}
 
-    // Poll briefly so as soon as user toggles permission on, the tap activates automatically!
-    [self.trustPollTimer invalidate];
-    __block int attempts = 0;
+/// Watches for the Accessibility grant so the media-key tap turns on the moment
+/// the user enables it — including at launch, when the grant was lost (e.g. after
+/// an update) and the user re-enables it in System Settings without touching our UI.
+- (void)startTrustPolling {
+    if (self.trustPollTimer) return;
     __weak typeof(self) weakSelf = self;
     self.trustPollTimer = [NSTimer scheduledTimerWithTimeInterval:1.5 repeats:YES block:^(NSTimer *timer) {
-        attempts++;
-        if ([weakSelf isAccessibilityTrusted]) {
+        M7Config *cfg = [M7Config shared];
+        BOOL needed = cfg.macBrightnessKeysEnabled || cfg.macVolumeKeysEnabled;
+        if (!needed) {
+            [timer invalidate];
+            weakSelf.trustPollTimer = nil;
+        } else if ([weakSelf isAccessibilityTrusted]) {
             [timer invalidate];
             weakSelf.trustPollTimer = nil;
             [weakSelf reloadMediaTap];
             if (weakSelf.onTrustStateChanged) weakSelf.onTrustStateChanged(YES);
-        } else if (attempts >= 30) {
-            [timer invalidate];
-            weakSelf.trustPollTimer = nil;
         }
     }];
 }
@@ -230,6 +235,7 @@ static CGEventRef M7MediaEventTapCallback(CGEventTapProxy proxy, CGEventType typ
         return;
     }
     if (![self isAccessibilityTrusted]) {
+        [self startTrustPolling];
         return;
     }
 
