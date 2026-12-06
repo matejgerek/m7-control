@@ -5,7 +5,7 @@ NS_ASSUME_NONNULL_BEGIN
 @interface M7PopoverViewController : NSViewController
 
 @property (nonatomic, copy, nullable) void (^onPreferredSizeChanged)(NSSize size);
-@property (nonatomic, copy, nullable) void (^onMenuBarIconVisibilityChanged)(BOOL visible);
+@property (nonatomic, copy, nullable) void (^onMenuBarIconModeChanged)(void);
 @property (nonatomic, assign, readonly) NSInteger currentBacklight;
 @property (nonatomic, assign, readonly) NSInteger currentVolume;
 @property (nonatomic, assign, readonly) BOOL currentMuted;

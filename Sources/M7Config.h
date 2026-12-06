@@ -14,6 +14,12 @@ extern NSString *const kM7ActionMute;
 + (instancetype)comboWithKeyCode:(UInt32)keyCode modifiers:(UInt32)carbonModifiers;
 @end
 
+typedef NS_ENUM(NSInteger, M7MenuBarIconMode) {
+    M7MenuBarIconModeAlways = 0,
+    M7MenuBarIconModeWhenConnected = 1,
+    M7MenuBarIconModeNever = 2,
+};
+
 @interface M7Config : NSObject
 
 @property (nonatomic, copy) NSString *ip;
@@ -21,7 +27,7 @@ extern NSString *const kM7ActionMute;
 @property (nonatomic, copy) NSString *mac;
 @property (nonatomic, assign) BOOL macBrightnessKeysEnabled;
 @property (nonatomic, assign) BOOL macVolumeKeysEnabled;
-@property (nonatomic, assign) BOOL showMenuBarIcon;
+@property (nonatomic, assign) M7MenuBarIconMode menuBarIconMode;
 @property (nonatomic, strong) NSMutableDictionary<NSString *, M7KeyCombo *> *customShortcuts;
 
 + (instancetype)shared;

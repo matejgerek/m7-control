@@ -29,6 +29,7 @@ clang -fobjc-arc -O2 -Wall -Wextra -Wno-unused-parameter \
   -framework Security \
   -framework Carbon \
   "$ROOT/Sources/M7Config.m" \
+  "$ROOT/Sources/M7DisplayMonitor.m" \
   "$ROOT/Sources/M7Client.m" \
   "$ROOT/Sources/M7ControlSlider.m" \
   "$ROOT/Sources/M7SegmentedPill.m" \

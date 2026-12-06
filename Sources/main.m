@@ -1,5 +1,6 @@
 #import <Cocoa/Cocoa.h>
 #import "M7Config.h"
+#import "M7DisplayMonitor.h"
 #import "M7HotKeyManager.h"
 #import "M7HubStatus.h"
 #import "M7PopoverViewController.h"
@@ -21,6 +22,7 @@
 @property (nonatomic, strong) NSPopover *popover;
 @property (nonatomic, strong, nullable) M7FloatingPanel *floatingPanel;
 @property (nonatomic, strong) M7PopoverViewController *popoverVC;
+@property (nonatomic, strong) M7DisplayMonitor *displayMonitor;
 @property (nonatomic, strong, nullable) id eventMonitor;
 @end
 
@@ -55,8 +57,8 @@
             [weakSelf.floatingPanel setFrame:next display:YES];
         }
     };
-    self.popoverVC.onMenuBarIconVisibilityChanged = ^(BOOL visible) {
-        [weakSelf setStatusItemVisible:visible];
+    self.popoverVC.onMenuBarIconModeChanged = ^{
+        [weakSelf updateStatusItemVisibility];
     };
 
     // Keep the login item pointing at this copy of the app, so moving or
@@ -65,8 +67,18 @@
         [[M7Config shared] setLaunchAtLoginEnabled:YES];
     }
 
-    // Menu bar status item (respects saved preference)
-    [self setStatusItemVisible:[M7Config shared].showMenuBarIcon];
+    // Watch connected displays so the menu bar icon can appear only when the monitor is attached
+    self.displayMonitor = [[M7DisplayMonitor alloc] init];
+    self.displayMonitor.onConnectionChanged = ^(BOOL connected) {
+        [weakSelf updateStatusItemVisibility];
+        if (connected) {
+            [weakSelf.popoverVC refreshState];
+        }
+    };
+    [self.displayMonitor start];
+
+    // Menu bar status item (respects saved preference & monitor connection state)
+    [self updateStatusItemVisibility];
 
     // Global hotkeys (zero Accessibility permissions needed via Carbon)
     M7HotKeyManager *hk = [M7HotKeyManager shared];
@@ -114,6 +126,21 @@
     }];
 }
 
+- (BOOL)shouldShowStatusItem {
+    switch ([M7Config shared].menuBarIconMode) {
+        case M7MenuBarIconModeAlways:
+            return YES;
+        case M7MenuBarIconModeWhenConnected:
+            return self.displayMonitor.isMonitorConnected;
+        case M7MenuBarIconModeNever:
+            return NO;
+    }
+}
+
+- (void)updateStatusItemVisibility {
+    [self setStatusItemVisible:[self shouldShowStatusItem]];
+}
+
 - (void)setStatusItemVisible:(BOOL)visible {
     if (visible) {
         if (self.statusItem) return;
@@ -149,7 +176,7 @@
 }
 
 - (BOOL)applicationShouldHandleReopen:(NSApplication *)sender hasVisibleWindows:(BOOL)flag {
-    if ([M7Config shared].showMenuBarIcon && self.statusItem.button) {
+    if ([self shouldShowStatusItem] && self.statusItem.button) {
         if (!self.popover.isShown) {
             [self openPopover];
         }

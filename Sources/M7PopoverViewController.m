@@ -188,7 +188,8 @@ static const CGFloat kPad = 14.0;
 @property (nonatomic, strong) NSSwitch *macVolKeysSwitch;
 @property (nonatomic, strong) NSTextField *macKeysHintLabel;
 @property (nonatomic, strong) NSMutableDictionary<NSString *, M7ShortcutRecorder *> *shortcutRecorders;
-@property (nonatomic, strong) NSSwitch *menuBarIconSwitch;
+@property (nonatomic, strong) M7SegmentedPill *menuBarIconPill;
+@property (nonatomic, strong) NSTextField *menuBarIconHintLabel;
 @property (nonatomic, strong) NSSwitch *loginSwitch;
 
 @end
@@ -440,7 +441,7 @@ static const CGFloat kPad = 14.0;
 #pragma mark - Build Settings View
 
 - (void)buildSettingsView {
-    M7FlippedView *root = [[M7FlippedView alloc] initWithFrame:NSMakeRect(0, 0, kPopoverWidth, 538)];
+    M7FlippedView *root = [[M7FlippedView alloc] initWithFrame:NSMakeRect(0, 0, kPopoverWidth, 570)];
     root.hidden = YES;
     self.settingsContainer = root;
     [self.effectView addSubview:root];
@@ -569,34 +570,36 @@ static const CGFloat kPad = 14.0;
     }
 
     // Card 3: General (Menu Bar Icon + Launch at Login)
-    M7CardView *generalCard = [[M7CardView alloc] initWithFrame:NSMakeRect(kPad, 440, innerW, 84)];
+    M7CardView *generalCard = [[M7CardView alloc] initWithFrame:NSMakeRect(kPad, 440, innerW, 116)];
     [root addSubview:generalCard];
 
-    NSTextField *menuBarLbl = [self makeLabel:@"Show Menu Bar Icon" size:11.5 weight:NSFontWeightMedium color:[NSColor labelColor] monoDigits:NO];
+    NSTextField *menuBarLbl = [self makeLabel:@"Menu Bar Icon" size:11.5 weight:NSFontWeightMedium color:[NSColor labelColor] monoDigits:NO];
     menuBarLbl.frame = NSMakeRect(12, 10, 170, 16);
     [generalCard addSubview:menuBarLbl];
 
-    self.menuBarIconSwitch = [[NSSwitch alloc] initWithFrame:NSMakeRect(innerW - 48, 6, 38, 24)];
-    self.menuBarIconSwitch.controlSize = NSControlSizeSmall;
-    self.menuBarIconSwitch.state = [M7Config shared].showMenuBarIcon ? NSControlStateValueOn : NSControlStateValueOff;
-    self.menuBarIconSwitch.target = self;
-    self.menuBarIconSwitch.action = @selector(menuBarIconSwitchChanged);
-    [generalCard addSubview:self.menuBarIconSwitch];
+    self.menuBarIconPill = [[M7SegmentedPill alloc] initWithTitles:@[@"Always", @"Connected", @"Off"]];
+    self.menuBarIconPill.frame = NSMakeRect(12, 30, innerW - 24, 26);
+    self.menuBarIconPill.selectedIndex = [M7Config shared].menuBarIconMode;
+    __weak typeof(self) weakSelf = self;
+    self.menuBarIconPill.onSelectionChanged = ^(NSInteger idx) {
+        [weakSelf menuBarIconModeChanged:idx];
+    };
+    [generalCard addSubview:self.menuBarIconPill];
 
-    NSTextField *menuBarHint = [self makeLabel:@"Re-open app from Spotlight to show controls." size:10.0 weight:NSFontWeightRegular color:[NSColor tertiaryLabelColor] monoDigits:NO];
-    menuBarHint.frame = NSMakeRect(12, 30, innerW - 24, 14);
-    [generalCard addSubview:menuBarHint];
+    self.menuBarIconHintLabel = [self makeLabel:@"" size:10.0 weight:NSFontWeightRegular color:[NSColor tertiaryLabelColor] monoDigits:NO];
+    self.menuBarIconHintLabel.frame = NSMakeRect(12, 60, innerW - 24, 14);
+    [generalCard addSubview:self.menuBarIconHintLabel];
 
-    NSView *sep2 = [[NSView alloc] initWithFrame:NSMakeRect(12, 48, innerW - 24, 0.5)];
+    NSView *sep2 = [[NSView alloc] initWithFrame:NSMakeRect(12, 80, innerW - 24, 0.5)];
     sep2.wantsLayer = YES;
     sep2.layer.backgroundColor = [NSColor separatorColor].CGColor;
     [generalCard addSubview:sep2];
 
     NSTextField *loginLbl = [self makeLabel:@"Launch at Login" size:11.5 weight:NSFontWeightMedium color:[NSColor labelColor] monoDigits:NO];
-    loginLbl.frame = NSMakeRect(12, 57, 160, 16);
+    loginLbl.frame = NSMakeRect(12, 89, 160, 16);
     [generalCard addSubview:loginLbl];
 
-    self.loginSwitch = [[NSSwitch alloc] initWithFrame:NSMakeRect(innerW - 48, 53, 38, 24)];
+    self.loginSwitch = [[NSSwitch alloc] initWithFrame:NSMakeRect(innerW - 48, 85, 38, 24)];
     self.loginSwitch.controlSize = NSControlSizeSmall;
     self.loginSwitch.state = [[M7Config shared] isLaunchAtLoginEnabled] ? NSControlStateValueOn : NSControlStateValueOff;
     self.loginSwitch.target = self;
@@ -613,7 +616,7 @@ static const CGFloat kPad = 14.0;
     if (self.showingSettings) {
         self.mainContainer.hidden = YES;
         self.settingsContainer.hidden = NO;
-        totalH = 538.0;
+        totalH = 570.0;
         self.settingsContainer.frame = NSMakeRect(0, 0, kPopoverWidth, totalH);
         [self refreshSettingsLabels];
     } else {
@@ -991,7 +994,8 @@ static const CGFloat kPad = 14.0;
         self.shortcutRecorders[k].combo = [cfg shortcutForAction:k];
     }
     [self updateMacKeysHint];
-    self.menuBarIconSwitch.state = cfg.showMenuBarIcon ? NSControlStateValueOn : NSControlStateValueOff;
+    self.menuBarIconPill.selectedIndex = cfg.menuBarIconMode;
+    [self updateMenuBarIconHint];
     self.loginSwitch.state = [cfg isLaunchAtLoginEnabled] ? NSControlStateValueOn : NSControlStateValueOff;
 }
 
@@ -1088,13 +1092,30 @@ static const CGFloat kPad = 14.0;
     [self updateMacKeysHint];
 }
 
-- (void)menuBarIconSwitchChanged {
-    BOOL on = (self.menuBarIconSwitch.state == NSControlStateValueOn);
+- (void)updateMenuBarIconHint {
+    switch ([M7Config shared].menuBarIconMode) {
+        case M7MenuBarIconModeAlways:
+            self.menuBarIconHintLabel.stringValue = @"Always shown in the menu bar.";
+            break;
+        case M7MenuBarIconModeWhenConnected:
+            self.menuBarIconHintLabel.stringValue = @"Shown only when monitor is connected to Mac.";
+            break;
+        case M7MenuBarIconModeNever:
+            self.menuBarIconHintLabel.stringValue = @"Re-open app from Spotlight to show controls.";
+            break;
+    }
+}
+
+- (void)menuBarIconModeChanged:(NSInteger)idx {
+    M7MenuBarIconMode mode = (idx == 0) ? M7MenuBarIconModeAlways
+                           : (idx == 2) ? M7MenuBarIconModeNever
+                                        : M7MenuBarIconModeWhenConnected;
     M7Config *cfg = [M7Config shared];
-    cfg.showMenuBarIcon = on;
+    cfg.menuBarIconMode = mode;
     [cfg save];
-    if (self.onMenuBarIconVisibilityChanged) {
-        self.onMenuBarIconVisibilityChanged(on);
+    [self updateMenuBarIconHint];
+    if (self.onMenuBarIconModeChanged) {
+        self.onMenuBarIconModeChanged();
     }
 }
 

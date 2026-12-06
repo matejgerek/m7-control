@@ -49,7 +49,7 @@ static NSString *const kLaunchAgentLabel = @"com.m7control.app";
     self.token = nil;
     self.macBrightnessKeysEnabled = NO;
     self.macVolumeKeysEnabled = NO;
-    self.showMenuBarIcon = YES;
+    self.menuBarIconMode = M7MenuBarIconModeWhenConnected;
     self.customShortcuts = [NSMutableDictionary dictionary];
 
     NSData *data = [NSData dataWithContentsOfFile:[self configPath]];
@@ -73,8 +73,17 @@ static NSString *const kLaunchAgentLabel = @"com.m7control.app";
     if ([dict[@"macVolumeKeysEnabled"] isKindOfClass:[NSNumber class]]) {
         self.macVolumeKeysEnabled = [dict[@"macVolumeKeysEnabled"] boolValue];
     }
-    if ([dict[@"showMenuBarIcon"] isKindOfClass:[NSNumber class]]) {
-        self.showMenuBarIcon = [dict[@"showMenuBarIcon"] boolValue];
+    if ([dict[@"menuBarIconMode"] isKindOfClass:[NSString class]]) {
+        NSString *mode = dict[@"menuBarIconMode"];
+        if ([mode isEqualToString:@"always"]) {
+            self.menuBarIconMode = M7MenuBarIconModeAlways;
+        } else if ([mode isEqualToString:@"never"]) {
+            self.menuBarIconMode = M7MenuBarIconModeNever;
+        } else {
+            self.menuBarIconMode = M7MenuBarIconModeWhenConnected;
+        }
+    } else if ([dict[@"showMenuBarIcon"] isKindOfClass:[NSNumber class]] && ![dict[@"showMenuBarIcon"] boolValue]) {
+        self.menuBarIconMode = M7MenuBarIconModeNever;
     }
     if ([dict[@"customShortcuts"] isKindOfClass:[NSDictionary class]]) {
         NSDictionary *raw = dict[@"customShortcuts"];
@@ -99,7 +108,11 @@ static NSString *const kLaunchAgentLabel = @"com.m7control.app";
     dict[@"mac"] = self.mac ?: @"";
     dict[@"macBrightnessKeysEnabled"] = @(self.macBrightnessKeysEnabled);
     dict[@"macVolumeKeysEnabled"] = @(self.macVolumeKeysEnabled);
-    dict[@"showMenuBarIcon"] = @(self.showMenuBarIcon);
+    NSString *modeStr = @"whenConnected";
+    if (self.menuBarIconMode == M7MenuBarIconModeAlways) modeStr = @"always";
+    else if (self.menuBarIconMode == M7MenuBarIconModeNever) modeStr = @"never";
+    dict[@"menuBarIconMode"] = modeStr;
+    dict[@"showMenuBarIcon"] = @(self.menuBarIconMode != M7MenuBarIconModeNever);
     if (self.token.length > 0) {
         dict[@"token"] = self.token;
     }
